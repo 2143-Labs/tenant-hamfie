@@ -1,0 +1,41 @@
+# sendaisan-bot. To deploy a new build, set the image tag to the <sha7> the
+# image workflow pushed (registry.hamfie.cloud.2143.me/sendaisan-bot:<sha7>).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sendaisan-bot
+  namespace: t-hamfie-web
+  labels: {app: sendaisan-bot}
+spec:
+  replicas: 1
+  # One Discord session at a time: stop the old pod before starting the new one.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: sendaisan-bot}
+  template:
+    metadata:
+      labels: {app: sendaisan-bot}
+    spec:
+      imagePullSecrets: [{name: registry-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: bot
+          image: registry.hamfie.cloud.2143.me/sendaisan-bot:pending
+          envFrom:
+            - secretRef: {name: sendaisan-bot}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 384Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
