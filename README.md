@@ -1,13 +1,13 @@
-# tenant-__TENANT__
+# tenant-hamfie
 
-Kubernetes manifests for the **__TENANT__** tenant on the 2143 cloud platform. Argo CD
+Kubernetes manifests for the **hamfie** tenant on the 2143 cloud platform. Argo CD
 deploys from this repository; the platform side of the tenant lives in
 [2143-Labs/cloud-argo](https://github.com/2143-Labs/cloud-argo)
-(`tenants/__TENANT__.yaml`, `docs/tenancy.md`).
+(`tenants/hamfie.yaml`, `docs/tenancy.md`).
 
 ## Getting access
 
-Access follows from the Pocket ID group `tenant-__TENANT__-admin`; nothing else is
+Access follows from the Pocket ID group `tenant-hamfie-admin`; nothing else is
 per person. On your own machine:
 
 1. Install [tailscale](https://tailscale.com/download) and `kubelogin`
@@ -28,25 +28,25 @@ per person. On your own machine:
    curl -fsSLo ~/.kube/cloud.yaml https://raw.githubusercontent.com/2143-Labs/cloud-argo/main/docs/kubeconfig.yaml
    export KUBECONFIG=~/.kube/cloud.yaml
    kubectl get ns          # opens a browser for Pocket ID; rerun if it times out
-   kubectl create ns t-__TENANT__-web
-   kubectl config set-context --current --namespace t-__TENANT__-web
-   kubectl auth whoami     # group oidc:tenant-__TENANT__-admin
+   kubectl create ns t-hamfie-web
+   kubectl config set-context --current --namespace t-hamfie-web
+   kubectl auth whoami     # group oidc:tenant-hamfie-admin
    ```
 
 4. Web UIs, both through Pocket ID:
-   - Argo CD: <https://argo.cloud.2143.me>, project `__TENANT__`.
-   - OpenBao: <https://bao.cloud.2143.me/ui/>, namespace `t-__TENANT__`, method OIDC,
+   - Argo CD: <https://argo.cloud.2143.me>, project `hamfie`.
+   - OpenBao: <https://bao.cloud.2143.me/ui/>, namespace `t-hamfie`, method OIDC,
      role `tenant`.
 
 ## What you have
 
 |Thing|Value|
 |---|---|
-|Namespaces|None to start. Create them with `kubectl create ns t-__TENANT__-<name>` (lowercase), up to 5. `kubectl delete ns` removes one and everything in it.|
+|Namespaces|None to start. Create them with `kubectl create ns t-hamfie-<name>` (lowercase), up to 5. `kubectl delete ns` removes one and everything in it.|
 |Quota|One budget shared across all your namespaces. See it with `kubectl describe resourcequota` and `kubectl describe limitrange` in any of them.|
-|Argo CD Applications|namespace `t-__TENANT__-argo`, project `__TENANT__`|
-|Public hostnames|`*.__TENANT__.cloud.2143.me` (Gateway `t-__TENANT__` in namespace `traefik`, wildcard certificate already issued)|
-|Secrets|OpenBao namespace `t-__TENANT__`, KV mount `kv`; read them with an ExternalSecret against the SecretStore `openbao`, which exists in every namespace you create|
+|Argo CD Applications|namespace `t-hamfie-argo`, project `hamfie`|
+|Public hostnames|`*.hamfie.cloud.2143.me` (Gateway `t-hamfie` in namespace `traefik`, wildcard certificate already issued)|
+|Secrets|OpenBao namespace `t-hamfie`, KV mount `kv`; read them with an ExternalSecret against the SecretStore `openbao`, which exists in every namespace you create|
 |Storage|StorageClass `local-path`: a directory on one node, not replicated, and deleted with its namespace. Back up anything you cannot lose. CloudNativePG is not available in tenant namespaces yet.|
 
 Every pod runs under gVisor with Pod Security `restricted`: each container must
@@ -64,25 +64,25 @@ EndpointSlices or SecretStores.
 
 ## Deploying
 
-Create the namespace first: `kubectl create ns t-__TENANT__-web`.
+Create the namespace first: `kubectl create ns t-hamfie-web`.
 
-Create an Application in `t-__TENANT__-argo` that points at a path in this repository:
+Create an Application in `t-hamfie-argo` that points at a path in this repository:
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: web
-  namespace: t-__TENANT__-argo
+  namespace: t-hamfie-argo
 spec:
-  project: __TENANT__
+  project: hamfie
   source:
-    repoURL: https://github.com/2143-Labs/tenant-__TENANT__.git
+    repoURL: https://github.com/2143-Labs/tenant-hamfie.git
     targetRevision: main
     path: web
   destination:
     server: https://kubernetes.default.svc
-    namespace: t-__TENANT__-web
+    namespace: t-hamfie-web
   syncPolicy:
     automated: {prune: true, selfHeal: true}
 ```
@@ -100,11 +100,11 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: app
-  namespace: t-__TENANT__-web
+  namespace: t-hamfie-web
 spec:
   parentRefs:
-    - {group: gateway.networking.k8s.io, kind: Gateway, name: t-__TENANT__, namespace: traefik}
-  hostnames: [app.__TENANT__.cloud.2143.me]
+    - {group: gateway.networking.k8s.io, kind: Gateway, name: t-hamfie, namespace: traefik}
+  hostnames: [app.hamfie.cloud.2143.me]
   rules:
     - backendRefs: [{name: app, port: 80}]
 ```
@@ -116,7 +116,7 @@ apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: app
-  namespace: t-__TENANT__-web
+  namespace: t-hamfie-web
 spec:
   refreshInterval: 1h
   secretStoreRef: {kind: SecretStore, name: openbao}
