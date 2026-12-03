@@ -1,0 +1,85 @@
+# chisato: the site in apps/chisato, at chisato.hamfie.cloud.2143.me and scaled to
+# zero when idle. The source repository is SofiaOliva/chisato.moe, but only its
+# image workflow lives there: the site's manifests and the image tag stay here, so
+# a new build goes live by changing the one line below (as with sendaisan-bot).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chisato
+  namespace: t-hamfie-argo
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: hamfie
+  source:
+    repoURL: https://github.com/2143-Labs/tenant-hamfie.git
+    targetRevision: main
+    path: apps/chisato
+    helm:
+      parameters:
+        # image tag: set to the commit sha the image workflow in SofiaOliva/chisato.moe pushed
+        - name: image.tag
+          value: "3ebc17baf09cec2516ac27061bf4f24f214537e0"
+          forceString: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: t-hamfie-web
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry: {limit: 5, refresh: true}
+---
+# One Application per open PR in SofiaOliva/chisato.moe that carries the label
+# preview. The manifests come from this repository's main; only the image comes
+# from the PR, tagged with its head sha by that repository's image workflow.
+# Closing the PR removes the Application and, through the finalizer, its
+# Deployment, Service, InterceptorRoute and ScaledObject. The generator polls
+# every 120 seconds: there is no webhook.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: chisato-previews
+  namespace: t-hamfie-argo
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - pullRequest:
+        github:
+          owner: SofiaOliva
+          repo: chisato.moe
+          # repo-creds Secret for the GitHub App install on SofiaOliva, from
+          # cloud-argo platform/argocd-sso/github-app.yaml. It reads pull requests
+          # only; nothing is cloned with it.
+          appSecretName: github-app-sofiaoliva
+          labels: [preview]
+        requeueAfterSeconds: 120
+  template:
+    metadata:
+      name: 'chisato-pr-{{.number}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: hamfie
+      source:
+        repoURL: https://github.com/2143-Labs/tenant-hamfie.git
+        targetRevision: main
+        path: apps/chisato
+        helm:
+          parameters:
+            - name: name
+              value: 'chisato-pr-{{.number}}'
+              forceString: true
+            - name: host
+              value: 'chisato-{{.number}}.hamfie.cloud.2143.me'
+              forceString: true
+            - name: image.tag
+              value: '{{.head_sha}}'
+              forceString: true
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: t-hamfie-web
+      syncPolicy:
+        automated: {prune: true, selfHeal: true}
+        retry: {limit: 5, refresh: true}

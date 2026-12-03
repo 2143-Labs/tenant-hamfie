@@ -1,0 +1,86 @@
+# chisato. No metadata.namespace anywhere: Argo CD applies these into the
+# Application's destination namespace (t-hamfie-web).
+# The Deployment has no replicas: the ScaledObject owns the count and idles it at
+# zero. Requests arrive through the shared KEDA HTTP add-on, which holds a cold
+# start and wakes the Deployment (see InterceptorRoute and ScaledObject below).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels: {app: {{ .Values.name }}}
+spec:
+  selector:
+    matchLabels: {app: {{ .Values.name }}}
+  template:
+    metadata:
+      labels: {app: {{ .Values.name }}}
+    spec:
+      imagePullSecrets: [{name: registry-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: site
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          ports:
+            - {name: http, containerPort: 8080}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.name }}
+  labels: {app: {{ .Values.name }}}
+spec:
+  selector: {app: {{ .Values.name }}}
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+# The add-on's routing entry for this host: a request for it is held while the
+# Deployment starts (up to the readiness timeout) and wakes it.
+apiVersion: http.keda.sh/v1beta1
+kind: InterceptorRoute
+metadata:
+  name: {{ .Values.name }}
+spec:
+  target:
+    service: {{ .Values.name }}
+    port: 80
+  rules:
+    - hosts:
+        - {{ .Values.host | quote }}
+  scalingMetric:
+    concurrency:
+      targetValue: 100
+  timeouts:
+    readiness: 60s
+---
+# One replica at most, zero after idleSeconds without a request; every request
+# restarts the cooldown.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ .Values.name }}
+spec:
+  scaleTargetRef:
+    name: {{ .Values.name }}
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  cooldownPeriod: {{ int .Values.idleSeconds }}
+  triggers:
+    - type: external-push
+      metadata:
+        scalerAddress: keda-add-ons-http-external-scaler.keda:9090
+        interceptorRoute: {{ .Values.name }}
