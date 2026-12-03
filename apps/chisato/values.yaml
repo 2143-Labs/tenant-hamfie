@@ -1,0 +1,9 @@
+# chisato: a static "hello world" served from the hamfie registry, at zero
+# replicas when nobody is looking. deploy/chisato.yaml supplies image.tag.
+name: chisato
+host: chisato.hamfie.cloud.2143.me
+image:
+  repository: registry.hamfie.cloud.2143.me/chisato
+  tag: ""
+# Idle seconds before the pod returns to zero; the next request wakes it again.
+idleSeconds: 300
