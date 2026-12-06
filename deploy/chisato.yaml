@@ -1,4 +1,4 @@
-# chisato: the site in apps/chisato, at chisato.hamfie.cloud.2143.me and scaled to
+# chisato: the site in apps/chisato, at the hosts listed below and scaled to
 # zero when idle. The source repository is SofiaOliva/chisato.moe, but only its
 # image workflow lives there: the site's manifests and the image tag stay here, so
 # a new build goes live by changing the one line below (as with sendaisan-bot).
@@ -17,6 +17,11 @@ spec:
     path: apps/chisato
     helm:
       parameters:
+        # hostname(s): see apps/chisato/values.yaml. Previews set hosts[0] to
+        # their own name and never inherit these.
+        - name: hosts[0]
+          value: chisato.hamfie.cloud.2143.me
+          forceString: true
         # image tag: set to the commit sha the image workflow in SofiaOliva/chisato.moe pushed
         - name: image.tag
           value: "3ebc17baf09cec2516ac27061bf4f24f214537e0"
@@ -71,7 +76,7 @@ spec:
             - name: name
               value: 'chisato-pr-{{.number}}'
               forceString: true
-            - name: host
+            - name: hosts[0]
               value: 'chisato-{{.number}}.hamfie.cloud.2143.me'
               forceString: true
             - name: image.tag

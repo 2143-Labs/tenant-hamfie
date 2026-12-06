@@ -1,7 +1,12 @@
 # chisato: a static "hello world" served from the hamfie registry, at zero
 # replicas when nobody is looking. deploy/chisato.yaml supplies image.tag.
 name: chisato
-host: chisato.hamfie.cloud.2143.me
+# Every hostname the site answers on. Each must be one label under
+# hamfie.cloud.2143.me, or a custom domain listed in cloud-argo
+# tenants/hamfie.yaml scaleToZero.hostnames; the platform refuses the
+# InterceptorRoute otherwise. deploy/chisato.yaml sets the list; there is no
+# default, so a preview never inherits the production hosts.
+hosts: []
 image:
   repository: registry.hamfie.cloud.2143.me/chisato
   tag: ""
