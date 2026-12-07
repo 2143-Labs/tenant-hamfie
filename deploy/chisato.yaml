@@ -22,6 +22,10 @@ spec:
         - name: hosts[0]
           value: chisato.hamfie.cloud.2143.me
           forceString: true
+        # SofiaOliva's domain; cloud-argo tenants/hamfie.yaml allows it.
+        - name: hosts[1]
+          value: chisato.moe
+          forceString: true
         # image tag: set to the commit sha the image workflow in SofiaOliva/chisato.moe pushed
         - name: image.tag
           value: "3ebc17baf09cec2516ac27061bf4f24f214537e0"
