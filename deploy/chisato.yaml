@@ -1,5 +1,5 @@
 # chisato: the site in apps/chisato, at the hosts listed below and scaled to
-# zero when idle. The source repository is SofiaOliva/chisato.moe, but only its
+# zero when idle. The source repository is chisato-labs/chisato.moe, but only its
 # image workflow lives there: the site's manifests and the image tag stay here, so
 # a new build goes live by changing the one line below (as with sendaisan-bot).
 apiVersion: argoproj.io/v1alpha1
@@ -26,7 +26,7 @@ spec:
         - name: hosts[1]
           value: chisato.moe
           forceString: true
-        # image tag: set to the commit sha the image workflow in SofiaOliva/chisato.moe pushed
+        # image tag: set to the commit sha the image workflow in chisato-labs/chisato.moe pushed
         - name: image.tag
           value: "3ebc17baf09cec2516ac27061bf4f24f214537e0"
           forceString: true
@@ -37,7 +37,7 @@ spec:
     automated: {prune: true, selfHeal: true}
     retry: {limit: 5, refresh: true}
 ---
-# One Application per open PR in SofiaOliva/chisato.moe that carries the label
+# One Application per open PR in chisato-labs/chisato.moe that carries the label
 # preview. The manifests come from this repository's main; only the image comes
 # from the PR, tagged with its head sha by that repository's image workflow.
 # Closing the PR removes the Application and, through the finalizer, its
@@ -56,12 +56,12 @@ spec:
   generators:
     - pullRequest:
         github:
-          owner: SofiaOliva
+          owner: chisato-labs
           repo: chisato.moe
-          # repo-creds Secret for the GitHub App install on SofiaOliva, from
+          # repo-creds Secret for the GitHub App install on chisato-labs, from
           # cloud-argo platform/argocd-sso/github-app.yaml. It reads pull requests
           # only; nothing is cloned with it.
-          appSecretName: github-app-sofiaoliva
+          appSecretName: github-app-chisato-labs
           labels: [preview]
         requeueAfterSeconds: 120
   template:
