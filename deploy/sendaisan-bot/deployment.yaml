@@ -1,7 +1,10 @@
-# sendaisan-bot. The image tag is written by .github/workflows/image.yml in
-# SofiaOliva/sendaisan-bot on every push to main; the `# image tag` marker on the
-# image line is what that workflow's sed targets. Edit the tag by hand only to
-# roll back (registry.hamfie.cloud.2143.me/sendaisan-bot:<sha7>).
+# sendaisan-bot.
+# image repo: SofiaOliva/sendaisan-bot
+# The platform's image-bumper keeps the tag on the image line equal to the first
+# seven characters of that repository's main commit, and only after the image
+# workflow pushed it and created refs/tags/build-<sha7>. The `# image tag` marker
+# is what the bumper rewrites. Edit the tag by hand only to roll back
+# (registry.hamfie.cloud.2143.me/sendaisan-bot:<sha7>).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
