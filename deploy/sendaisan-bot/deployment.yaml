@@ -1,5 +1,7 @@
-# sendaisan-bot. To deploy a new build, set the image tag to the <sha7> the
-# image workflow pushed (registry.hamfie.cloud.2143.me/sendaisan-bot:<sha7>).
+# sendaisan-bot. The image tag is written by .github/workflows/image.yml in
+# SofiaOliva/sendaisan-bot on every push to main; the `# image tag` marker on the
+# image line is what that workflow's sed targets. Edit the tag by hand only to
+# roll back (registry.hamfie.cloud.2143.me/sendaisan-bot:<sha7>).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,7 +26,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bot
-          image: registry.hamfie.cloud.2143.me/sendaisan-bot:cbb1b20
+          image: registry.hamfie.cloud.2143.me/sendaisan-bot:d9b79ae # image tag
           envFrom:
             - secretRef: {name: sendaisan-bot}
           securityContext:
