@@ -29,7 +29,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: bot
-          image: registry.hamfie.cloud.2143.me/sendaisan-bot:d9b79ae # image tag
+          image: registry.hamfie.cloud.2143.me/sendaisan-bot:d63d888 # image tag
           envFrom:
             - secretRef: {name: sendaisan-bot}
           securityContext:
